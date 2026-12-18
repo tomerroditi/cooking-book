@@ -9,8 +9,12 @@ Live app (after first deploy): `https://cooking-book.<your-subdomain>.workers.de
 - **Recipe books** — group recipes into colour-coded books; create your own.
 - **Recipes** — title, description, photo, prep/cook time, difficulty, cuisine, category, ingredients, step-by-step method and tags.
 - **Serving-size calculator** — set any target servings and every scalable ingredient recalculates instantly (fixed "to taste" items stay put).
-- **Search** — full-text across titles, descriptions, ingredients, cuisines and tags.
-- **Filters** — by book, cuisine, category, difficulty, tag and maximum total time.
+- **Instant search** — results update as you type, across titles, ingredients, tags, descriptions and steps. Hebrew spelling variants (עגבניה / עגבנייה, niqqud, final letters, plurals) match, matches are highlighted, and each row says why it matched ("מצרך: שום").
+- **Compact list or grid** — a dense list grouped by category (many recipes on one phone screen) or a card grid; sort by category, A–Z, quickest or newest. The choice is remembered.
+- **Quick filters** — category chips with counts and one-tap status chips (הכנתי, לנסות, לא הצליח, חסרים פרטים); a filter sheet for book, tags, total time, difficulty and cuisine.
+- **One-tap status** — mark a recipe "הכנתי" or "לנסות" from its page.
+- **Fast adding** — a floating "+" button; paste a whole recipe and the form fills itself (title, servings, times, ingredients with quantities and units, steps, notes); typing "2 כוסות קמח" in one box splits it into amount, unit and name.
+- **Android back button** — closes the open window, sheet or cooking mode instead of leaving the app.
 - **Image upload** — photos are stored in Cloudflare KV and served through the Worker.
 - **Full CRUD** — add / edit / delete books and recipes from the UI.
 - **Hebrew, right to left** — the interface is in Hebrew and recipe text in either language lines up correctly.
@@ -38,10 +42,11 @@ The Worker serves the API under `/api/*` and everything else from static assets,
 | GET    | `/api/books` | list books with recipe counts |
 | POST   | `/api/books` | create a book |
 | PUT/DELETE | `/api/books/:id` | update / delete a book |
-| GET    | `/api/recipes` | list recipes (`?q=&book=&cuisine=&category=&difficulty=&tag=&maxTime=`) |
+| GET    | `/api/recipes` | list recipes, with ingredient names and step text for client-side search (`?q=&book=&cuisine=&category=&difficulty=&tag=&maxTime=`) |
 | GET    | `/api/recipes/:id` | full recipe (`?servings=N` to scale) |
 | POST   | `/api/recipes` | create a recipe (with ingredients, steps, tags) |
 | PUT/DELETE | `/api/recipes/:id` | update / delete a recipe |
+| PUT    | `/api/recipes/:id/tags` | replace a recipe's tags only (`{ tags: [...] }`) |
 | GET    | `/api/meta` | distinct cuisines, categories and tags for filters |
 | POST   | `/api/images` | upload an image (raw `image/*` body) → `{ key }` |
 | GET    | `/api/images/:key` | serve an image from KV |
