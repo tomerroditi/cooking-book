@@ -293,7 +293,11 @@ function highlight(text, words) {
   // only highlight when normalising kept the length, so positions still line up
   if (norm.length !== text.length) return [text];
   const marks = [];
-  for (const w of words) { let i = norm.indexOf(w); while (i !== -1) { marks.push([i, i + w.length]); i = norm.indexOf(w, i + w.length); } }
+  for (let w of words) {
+    if (!norm.includes(w)) w = stem(w); // "עגבניה" also marks "עגבניות"
+    let i = w ? norm.indexOf(w) : -1;
+    while (i !== -1) { marks.push([i, i + w.length]); i = norm.indexOf(w, i + w.length); }
+  }
   if (!marks.length) return [text];
   marks.sort((a, b) => a[0] - b[0]);
   const out = []; let at = 0;
