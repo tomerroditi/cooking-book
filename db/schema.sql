@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS recipes (
   book_id       TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
   title         TEXT NOT NULL,
   description   TEXT,
+  notes         TEXT,                         -- tips, variations, where the recipe came from
   image_key     TEXT,               -- key into the IMAGES KV namespace
   servings      INTEGER NOT NULL DEFAULT 4,   -- base servings the quantities are written for
   prep_minutes  INTEGER DEFAULT 0,
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS ingredients (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   recipe_id  TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   position   INTEGER NOT NULL DEFAULT 0,
+  section    TEXT,               -- optional group heading, e.g. "for the dough"
   quantity   REAL,               -- nullable: "to taste"
   unit       TEXT,               -- g, ml, cup, tbsp, tsp, piece, ...
   name       TEXT NOT NULL,

@@ -20,7 +20,7 @@ async function loadRecipe(db, id, servings) {
   if (!recipe) return null;
 
   const [ing, steps, tags] = await Promise.all([
-    db.prepare('SELECT id, position, quantity, unit, name, scalable FROM ingredients WHERE recipe_id = ? ORDER BY position, id').bind(id).all(),
+    db.prepare('SELECT id, position, section, quantity, unit, name, scalable FROM ingredients WHERE recipe_id = ? ORDER BY position, id').bind(id).all(),
     db.prepare('SELECT id, position, instruction FROM steps WHERE recipe_id = ? ORDER BY position, id').bind(id).all(),
     db.prepare('SELECT t.name FROM tags t JOIN recipe_tags rt ON rt.tag_id = t.id WHERE rt.recipe_id = ? ORDER BY t.name').bind(id).all(),
   ]);
@@ -32,6 +32,7 @@ async function loadRecipe(db, id, servings) {
   const ingredients = ing.results.map((row) => ({
     id: row.id,
     position: row.position,
+    section: row.section || null,
     unit: row.unit,
     name: row.name,
     scalable: !!row.scalable,
@@ -114,8 +115,9 @@ async function listRecipes(env, url) {
       LEFT JOIN ingredients i ON i.recipe_id = r2.id
       LEFT JOIN recipe_tags rt ON rt.recipe_id = r2.id
       LEFT JOIN tags t ON t.id = rt.tag_id
-      WHERE r2.title LIKE ?1 OR r2.description LIKE ?1 OR r2.cuisine LIKE ?1
-         OR i.name LIKE ?1 OR t.name LIKE ?1)`);
+      LEFT JOIN steps s ON s.recipe_id = r2.id
+      WHERE r2.title LIKE ?1 OR r2.description LIKE ?1 OR r2.notes LIKE ?1 OR r2.cuisine LIKE ?1
+         OR r2.category LIKE ?1 OR i.name LIKE ?1 OR t.name LIKE ?1 OR s.instruction LIKE ?1)`);
     binds.push(`%${q}%`);
   }
   const p = () => `?${binds.length + 1}`;
@@ -162,15 +164,15 @@ async function upsertRecipe(request, env, id, isNew) {
 
   if (isNew) {
     stmts.push(db.prepare(
-      `INSERT INTO recipes (id, book_id, title, description, image_key, servings, prep_minutes, cook_minutes, difficulty, cuisine, category)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`
-    ).bind(id, b.book_id, b.title.trim(), b.description || null, b.image_key || null,
+      `INSERT INTO recipes (id, book_id, title, description, notes, image_key, servings, prep_minutes, cook_minutes, difficulty, cuisine, category)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(id, b.book_id, b.title.trim(), b.description || null, b.notes || null, b.image_key || null,
       b.servings || 4, b.prep_minutes || 0, b.cook_minutes || 0, b.difficulty || 'easy', b.cuisine || null, b.category || null));
   } else {
     stmts.push(db.prepare(
-      `UPDATE recipes SET book_id=?, title=?, description=?, image_key=COALESCE(?, image_key),
+      `UPDATE recipes SET book_id=?, title=?, description=?, notes=?, image_key=COALESCE(?, image_key),
          servings=?, prep_minutes=?, cook_minutes=?, difficulty=?, cuisine=?, category=? WHERE id=?`
-    ).bind(b.book_id, b.title.trim(), b.description || null, b.image_key || null,
+    ).bind(b.book_id, b.title.trim(), b.description || null, b.notes || null, b.image_key || null,
       b.servings || 4, b.prep_minutes || 0, b.cook_minutes || 0, b.difficulty || 'easy', b.cuisine || null, b.category || null, id));
     stmts.push(db.prepare('DELETE FROM ingredients WHERE recipe_id = ?').bind(id));
     stmts.push(db.prepare('DELETE FROM steps WHERE recipe_id = ?').bind(id));
@@ -180,8 +182,8 @@ async function upsertRecipe(request, env, id, isNew) {
   (b.ingredients || []).forEach((ing, idx) => {
     if (!ing || !ing.name || !ing.name.trim()) return;
     const qty = ing.quantity === '' || ing.quantity === null || ing.quantity === undefined ? null : Number(ing.quantity);
-    stmts.push(db.prepare('INSERT INTO ingredients (recipe_id, position, quantity, unit, name, scalable) VALUES (?,?,?,?,?,?)')
-      .bind(id, idx, Number.isFinite(qty) ? qty : null, ing.unit || null, ing.name.trim(), ing.scalable === false ? 0 : 1));
+    stmts.push(db.prepare('INSERT INTO ingredients (recipe_id, position, section, quantity, unit, name, scalable) VALUES (?,?,?,?,?,?,?)')
+      .bind(id, idx, (ing.section || '').trim() || null, Number.isFinite(qty) ? qty : null, ing.unit || null, ing.name.trim(), ing.scalable === false ? 0 : 1));
   });
 
   (b.steps || []).forEach((step, idx) => {
