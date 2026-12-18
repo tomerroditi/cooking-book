@@ -193,7 +193,9 @@ function parseRecipeText(text) {
     const line = cleanLine(raw);
 
     const serv = line.match(/(?:ל|עבור\s*|מספיק ל[-־]?\s*)?[-־]?(\d+)\s*(?:מנות|סועדים|אנשים|servings|portions)/i);
-    if (serv && line.length < 50 && !looksLikeIngredient(raw)) { res.servings = Number(serv[1]); continue; }
+    // "4 מנות" alone on a line is the yield, even though it starts with a number like an ingredient does
+    const servOnly = serv && /^[^\d]{0,20}\d+\s*(?:מנות|סועדים|אנשים|servings|portions)[\s.):]*$/i.test(line);
+    if (serv && line.length < 50 && (servOnly || !looksLikeIngredient(raw))) { res.servings = Number(serv[1]); continue; }
     const prep = line.match(/^(?:זמן )?הכנה\s*:?\s*(\d+)\s*דק/); if (prep) { res.prep_minutes = Number(prep[1]); continue; }
     const cook = line.match(/^(?:זמן )?(?:בישול|אפייה)\s*:?\s*(\d+)\s*דק/); if (cook) { res.cook_minutes = Number(cook[1]); continue; }
 

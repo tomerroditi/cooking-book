@@ -1,11 +1,11 @@
 // Service worker: makes the recipe book installable and keeps recipes you
 // already opened readable without a connection.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 const IMAGES = 'images-v1';
 const SHELL_FILES = [
-  '/', '/lib.js?v=2', '/app.js?v=2', '/styles.css?v=2', '/manifest.webmanifest',
+  '/', '/lib.js?v=3', '/app.js?v=3', '/styles.css?v=3', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png',
 ];
 
