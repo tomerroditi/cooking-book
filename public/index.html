@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>ספר המתכונים</title>
   <meta name="description" content="ספר מתכונים אישי: מתכונים, ספרים, התאמת כמויות למספר מנות, חיפוש, סינון ומצב בישול עם טיימרים." />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
@@ -13,34 +13,41 @@
   <meta name="apple-mobile-web-app-title" content="מתכונים" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand" id="homeBtn">
+  <div class="brandbar">
+    <button class="brand" id="homeBtn" type="button" aria-label="כל המתכונים">
       <span class="brand-mark">🍳</span>
       <span class="brand-name">ספר המתכונים</span>
-    </div>
+    </button>
+    <button class="btn ghost small" id="installBtn" hidden>התקנה</button>
+  </div>
+
+  <header class="topbar">
     <div class="search">
-      <input id="searchInput" type="search" placeholder="חיפוש מתכון, מצרך או תגית…" autocomplete="off" />
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input id="searchInput" type="search" placeholder="חיפוש: שם, מצרך, תגית…" autocomplete="off" enterkeyhint="search" aria-label="חיפוש מתכון" />
+      <button class="search-clear" id="searchClear" type="button" aria-label="ניקוי החיפוש" hidden>×</button>
     </div>
-    <div class="topbar-actions">
-      <button class="btn ghost" id="installBtn" hidden>התקנה</button>
-      <button class="btn ghost" id="addBookBtn">+ ספר</button>
-      <button class="btn primary" id="addRecipeBtn">+ מתכון</button>
-    </div>
+    <button class="filter-btn" id="filterBtn" type="button">
+      <span aria-hidden="true">⚙︎</span> סינון <span class="badge" id="filterCount" hidden></span>
+    </button>
   </header>
 
   <main class="layout">
-    <aside class="sidebar" id="sidebar"></aside>
+    <div class="chips" id="chips"></div>
     <section class="content" id="content"></section>
   </main>
+
+  <button class="fab" id="fab" type="button" aria-label="מתכון חדש"><span aria-hidden="true">+</span><span class="fab-label">מתכון חדש</span></button>
 
   <div class="modal-root" id="modalRoot" aria-hidden="true"></div>
   <div class="cook" id="cook" role="dialog" aria-label="מצב בישול"></div>
   <div class="rail" id="rail" aria-live="polite"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/app.js"></script>
+  <script src="/lib.js?v=2"></script>
+  <script src="/app.js?v=2"></script>
 </body>
 </html>

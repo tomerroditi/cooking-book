@@ -136,14 +136,24 @@ async function listRecipes(env, url) {
 
   const { results } = await env.DB.prepare(sql).bind(...binds).all();
 
-  const tagRows = await env.DB.prepare('SELECT rt.recipe_id, t.name FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id').all();
-  const tagMap = {};
+  const [tagRows, ingRows, stepRows] = await Promise.all([
+    env.DB.prepare('SELECT rt.recipe_id, t.name FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id').all(),
+    env.DB.prepare('SELECT recipe_id, name FROM ingredients ORDER BY recipe_id, position, id').all(),
+    env.DB.prepare('SELECT recipe_id, instruction FROM steps ORDER BY recipe_id, position, id').all(),
+  ]);
+  const tagMap = {}, ingMap = {}, stepMap = {};
   for (const row of tagRows.results) (tagMap[row.recipe_id] ||= []).push(row.name);
+  for (const row of ingRows.results) (ingMap[row.recipe_id] ||= []).push(row.name);
+  for (const row of stepRows.results) (stepMap[row.recipe_id] ||= []).push(row.instruction);
 
+  // ingredient names and step text let the app search instantly on the phone, without a round trip
   return json(results.map((r) => ({
     ...r,
     total_minutes: (r.prep_minutes || 0) + (r.cook_minutes || 0),
     tags: tagMap[r.id] || [],
+    ingredient_names: ingMap[r.id] || [],
+    step_count: (stepMap[r.id] || []).length,
+    steps_text: (stepMap[r.id] || []).join('\n'),
   })));
 }
 
@@ -203,6 +213,24 @@ async function upsertRecipe(request, env, id, isNew) {
   return json({ id }, isNew ? 201 : 200);
 }
 
+// Replaces only a recipe's tags, so the app can mark "הכנתי" / "לנסות" with one tap.
+async function setRecipeTags(request, env, id) {
+  const b = await readJson(request);
+  if (!Array.isArray(b.tags)) return bad('tags must be an array');
+  const existing = await env.DB.prepare('SELECT id FROM recipes WHERE id = ?').bind(id).first();
+  if (!existing) return bad('recipe not found', 404);
+  const db = env.DB;
+  const stmts = [db.prepare('DELETE FROM recipe_tags WHERE recipe_id = ?').bind(id)];
+  for (const name of b.tags) {
+    const clean = String(name).trim().toLowerCase();
+    if (!clean) continue;
+    stmts.push(db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)').bind(clean));
+    stmts.push(db.prepare('INSERT OR IGNORE INTO recipe_tags (recipe_id, tag_id) SELECT ?, id FROM tags WHERE name = ?').bind(id, clean));
+  }
+  await db.batch(stmts);
+  return json({ ok: true });
+}
+
 async function deleteRecipe(env, id) {
   await env.DB.prepare('DELETE FROM recipes WHERE id = ?').bind(id).run();
   return json({ ok: true });
@@ -260,6 +288,8 @@ async function handleApi(request, env, url) {
     if (!idOrKey) {
       if (method === 'GET') return listRecipes(env, url);
       if (method === 'POST') return upsertRecipe(request, env, newId('rc'), true);
+    } else if (seg[3] === 'tags') {
+      if (method === 'PUT') return setRecipeTags(request, env, idOrKey);
     } else {
       if (method === 'GET') return getRecipe(env, idOrKey, url);
       if (method === 'PUT') {
