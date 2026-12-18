@@ -18,6 +18,7 @@ Live app (after first deploy): `https://cooking-book.<your-subdomain>.workers.de
 - **Timers** — any time in a step ("10 דקות", "שעה וחצי") becomes a button that starts a timer, with a sound when it ends.
 - **Ingredient sections and notes** — group ingredients under headings ("לבצק", "למלית") and keep tips and sources with the recipe.
 - **Copy ingredients** — copies the scaled shopping list to the clipboard.
+- **Installable app (PWA)** — a web app manifest, icons and a service worker let you install the book on a phone's home screen. An "התקנה" button appears when the browser offers installing, and recipes you've opened stay readable without a connection.
 
 ## Architecture
 

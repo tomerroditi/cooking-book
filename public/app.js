@@ -662,9 +662,36 @@ function onSearch(e) {
   searchTimer = setTimeout(async () => { state.filters.q = v; if (location.hash.startsWith('#/recipe/')) go(''); await refreshList(); }, 250);
 }
 
+/* ------------------------------ install ----------------------------- */
+
+let installPrompt = null;
+function setupInstall() {
+  const btn = $('#installBtn');
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+  }
+  if (standalone) return;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    installPrompt = null;
+    btn.hidden = true;
+    if (outcome === 'accepted') toast('האפליקציה מותקנת');
+  });
+  window.addEventListener('appinstalled', () => { btn.hidden = true; installPrompt = null; });
+}
+
 /* ------------------------------- boot ------------------------------- */
 
 async function boot() {
+  setupInstall();
   $('#homeBtn').addEventListener('click', () => { go(''); });
   $('#addRecipeBtn').addEventListener('click', () => {
     if (!state.books.length) { toast('קודם צריך ליצור ספר'); openBookModal(); return; }
