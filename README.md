@@ -13,6 +13,11 @@ Live app (after first deploy): `https://cooking-book.<your-subdomain>.workers.de
 - **Filters** — by book, cuisine, category, difficulty, tag and maximum total time.
 - **Image upload** — photos are stored in Cloudflare KV and served through the Worker.
 - **Full CRUD** — add / edit / delete books and recipes from the UI.
+- **Hebrew, right to left** — the interface is in Hebrew and recipe text in either language lines up correctly.
+- **Cooking mode** — one step at a time in large type, with the ingredient list beside it and the screen kept awake.
+- **Timers** — any time in a step ("10 דקות", "שעה וחצי") becomes a button that starts a timer, with a sound when it ends.
+- **Ingredient sections and notes** — group ingredients under headings ("לבצק", "למלית") and keep tips and sources with the recipe.
+- **Copy ingredients** — copies the scaled shopping list to the clipboard.
 
 ## Architecture
 
@@ -46,7 +51,19 @@ The Worker serves the API under `/api/*` and everything else from static assets,
 npm install
 npm run db:schema:local   # create tables in the local D1
 npm run db:seed:local     # load sample recipes
+npx wrangler d1 execute cooking-book-db --local --file=./db/recipes-from-claude.sql
 npm run dev               # http://localhost:8787
+```
+
+### Database changes
+
+`db/migrations/0001_notes_and_sections.sql` adds `recipes.notes` and `ingredients.section`.
+`db/recipes-from-claude.sql` loads the "מתכונים מהשיחות" book (46 recipes). It replaces only that
+book, so it is safe to run again.
+
+```bash
+npx wrangler d1 execute cooking-book-db --remote --file=./db/migrations/0001_notes_and_sections.sql
+npx wrangler d1 execute cooking-book-db --remote --file=./db/recipes-from-claude.sql
 ```
 
 ## Deployment
